@@ -1,0 +1,1223 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>С днём рождения, София</title>
+  <meta name="description" content="Небольшой подарок ко дню рождения" />
+  <meta property="og:title" content="С днём рождения, София" />
+  <meta property="og:description" content="Открой, когда будет минутка" />
+  <meta property="og:type" content="website" />
+  <meta name="theme-color" content="#0a0609" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400;1,500&family=Montserrat:wght@300;400&display=swap" rel="stylesheet" />
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0a0609;
+      color: #f9eaf0;
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    canvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
+    .hint {
+      position: fixed;
+      top: max(18px, env(safe-area-inset-top, 18px));
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: 'Montserrat', -apple-system, sans-serif;
+      font-size: 11px;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(255, 220, 232, 0.36);
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      transition: opacity 1.4s ease;
+    }
+
+    .hint.visible {
+      opacity: 1;
+    }
+
+    .replay-btn {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top, 16px));
+      right: 16px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 210, 225, 0.16);
+      background: rgba(20, 11, 16, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 224, 235, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.8s ease, transform 0.3s ease, border-color 0.3s ease;
+    }
+
+    .replay-btn.visible {
+      opacity: 1;
+    }
+
+    .replay-btn:hover, .replay-btn:active,
+    .sound-btn:hover, .sound-btn:active {
+      border-color: rgba(255, 182, 204, 0.5);
+      color: #fff;
+    }
+
+    .replay-btn:hover, .replay-btn:active {
+      transform: rotate(-45deg);
+    }
+
+    .sound-btn {
+      position: fixed;
+      top: max(16px, env(safe-area-inset-top, 16px));
+      right: 60px;
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      border: 1px solid rgba(255, 210, 225, 0.16);
+      background: rgba(20, 11, 16, 0.45);
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      color: rgba(255, 224, 235, 0.68);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      z-index: 20;
+      opacity: 0;
+      transition: opacity 0.8s ease, border-color 0.3s ease, color 0.3s ease;
+    }
+
+    .sound-btn.visible {
+      opacity: 1;
+    }
+
+    /* Текущее слово во время распускания — занимает место будущего поздравления, не пересекается со стеблем */
+    .active-word-banner {
+      position: fixed;
+      left: 50%;
+      bottom: max(54px, calc(env(safe-area-inset-bottom, 26px) + 28px));
+      transform: translateX(-50%);
+      font-size: clamp(18px, 4.5vw, 24px);
+      font-style: italic;
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      color: #ffe8ef;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9;
+      transition: opacity 0.45s ease;
+      text-shadow: 0 0 18px rgba(244, 143, 177, 0.5);
+      white-space: nowrap;
+    }
+
+    .message-wrap {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: max(36px, calc(env(safe-area-inset-bottom, 20px) + 16px));
+      padding: 0 16px;
+      text-align: center;
+      pointer-events: none;
+      z-index: 10;
+      opacity: 0;
+      transform: translateY(14px);
+      transition: opacity 1.8s ease, transform 1.8s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .message-wrap.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .subtitle {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(13.5px, 3.85vw, 24px);
+      font-style: italic;
+      font-weight: 400;
+      line-height: 1.48;
+      color: rgba(255, 232, 239, 0.90);
+      text-shadow: 0 0 22px rgba(244, 143, 177, 0.34);
+      margin: 0 auto;
+      letter-spacing: 0.015em;
+    }
+
+    .subtitle .line {
+      display: block;
+      white-space: nowrap;
+    }
+
+    /* Приветственный экран «Распаковать» */
+    .welcome-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      transition: opacity 0.9s ease, transform 0.9s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .welcome-overlay.hidden {
+      opacity: 0;
+      transform: scale(1.04);
+      pointer-events: none;
+    }
+
+    .welcome-spark {
+      width: 44px;
+      height: 44px;
+      margin-bottom: 20px;
+      color: #f9b4cb;
+      opacity: 0.85;
+      filter: drop-shadow(0 0 14px rgba(246, 144, 179, 0.5));
+      animation: floatSpark 3.6s ease-in-out infinite;
+    }
+
+    @keyframes floatSpark {
+      0%, 100% { transform: translateY(0) scale(1); opacity: 0.78; }
+      50% { transform: translateY(-5px) scale(1.06); opacity: 1; }
+    }
+
+    .welcome-label {
+      font-family: 'Cormorant Garamond', Georgia, serif;
+      font-size: clamp(26px, 6.5vw, 36px);
+      font-style: italic;
+      font-weight: 400;
+      color: #ffe8ef;
+      letter-spacing: 0.04em;
+      text-shadow: 0 0 24px rgba(244, 143, 177, 0.38);
+      margin-bottom: 8px;
+    }
+
+    .welcome-sub {
+      font-family: 'Montserrat', -apple-system, sans-serif;
+      font-size: clamp(11.5px, 3vw, 13px);
+      font-weight: 300;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: rgba(250, 220, 232, 0.52);
+      margin-bottom: 34px;
+    }
+
+    .unbox-btn {
+      position: relative;
+      padding: 13px 34px;
+      border-radius: 999px;
+      border: 1px solid rgba(251, 192, 214, 0.38);
+      background: rgba(246, 144, 179, 0.10);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      color: #ffeaf1;
+      font-family: 'Montserrat', -apple-system, sans-serif;
+      font-size: 13px;
+      font-weight: 400;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      cursor: pointer;
+      box-shadow: 0 0 26px rgba(244, 143, 177, 0.18), inset 0 0 14px rgba(255, 220, 234, 0.08);
+      transition: transform 0.25s ease, background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
+    }
+
+    .unbox-btn:hover {
+      background: rgba(246, 144, 179, 0.18);
+      border-color: rgba(255, 214, 228, 0.65);
+      box-shadow: 0 0 34px rgba(244, 143, 177, 0.32), inset 0 0 18px rgba(255, 224, 236, 0.14);
+      transform: translateY(-1px);
+    }
+
+    .unbox-btn:active {
+      transform: scale(0.97);
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="welcome-overlay" id="welcomeOverlay">
+    <svg class="welcome-spark" viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+      <path d="M24 6 C25.5 16, 32 22.5, 42 24 C32 25.5, 25.5 32, 24 42 C22.5 32, 16 25.5, 6 24 C16 22.5, 22.5 16, 24 6 Z" />
+      <circle cx="24" cy="24" r="2.2" fill="currentColor" stroke="none" />
+    </svg>
+    <div class="welcome-label">Для Софии</div>
+    <div class="welcome-sub">небольшой подарок</div>
+    <button class="unbox-btn" id="unboxBtn" type="button">Распаковать</button>
+  </div>
+
+  <div class="hint" id="hint">коснись экрана</div>
+
+  <button class="sound-btn" id="soundBtn" aria-label="Включить или выключить звук" title="Звук">
+    <svg id="soundIconOn" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+      <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+    </svg>
+    <svg id="soundIconOff" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="display:none;">
+      <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+      <line x1="23" y1="9" x2="17" y2="15" />
+      <line x1="17" y1="9" x2="23" y2="15" />
+    </svg>
+  </button>
+
+  <button class="replay-btn" id="replayBtn" aria-label="Повторить анимацию" title="Посмотреть снова">
+    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+      <path d="M3 3v5h5" />
+    </svg>
+  </button>
+
+  <div class="active-word-banner" id="activeWord"></div>
+
+  <div class="message-wrap" id="message">
+    <p class="subtitle">
+      <span class="line">Пусть в этом году будет много лёгкости, тепла</span>
+      <span class="line">и поводов искренне улыбаться.</span>
+    </p>
+  </div>
+
+  <script>
+    const canvas = document.getElementById('canvas');
+    const ctx = canvas.getContext('2d');
+    const messageEl = document.getElementById('message');
+    const activeWordEl = document.getElementById('activeWord');
+    const hintEl = document.getElementById('hint');
+    const replayBtn = document.getElementById('replayBtn');
+    const soundBtn = document.getElementById('soundBtn');
+    const soundIconOn = document.getElementById('soundIconOn');
+    const soundIconOff = document.getElementById('soundIconOff');
+    const welcomeOverlay = document.getElementById('welcomeOverlay');
+    const unboxBtn = document.getElementById('unboxBtn');
+
+    // === НЕЖНЫЙ ВСТРОЕННЫЙ АУДИО-ДВИЖОК (Шкатулка / Арфа + мягкий ревербератор) ===
+    const AudioEngine = (() => {
+      let ac = null;
+      let masterGain = null;
+      let reverbNode = null;
+      let dryGain = null;
+      let wetGain = null;
+      let loopTimer = null;
+      let stepIdx = 0;
+      let isMuted = false;
+
+      // Гармоничная гамма в Dmaj9 для интерактивных нажатий на экран и звёздочки ✦
+      const TAP_SCALE = [587.33, 659.25, 739.99, 880.00, 987.77, 1108.73, 1174.66];
+
+      // Нежная хрустальная мелодия (Dmaj9 -> Bm7 -> Gmaj7 -> A6)
+      const MELODY = [
+        587.33, 739.99, 880.00, 1108.73, 880.00, 739.99,
+        493.88, 739.99, 880.00, 1174.66, 880.00, 739.99,
+        392.00, 587.33, 739.99, 987.77,  739.99, 587.33,
+        440.00, 659.25, 739.99, 880.00,  739.99, 659.25
+      ];
+
+      function init() {
+        if (!ac) {
+          const Ctx = window.AudioContext || window.webkitAudioContext;
+          if (!Ctx) return;
+          ac = new Ctx();
+
+          masterGain = ac.createGain();
+          masterGain.gain.value = 0.0001;
+          masterGain.connect(ac.destination);
+
+          dryGain = ac.createGain();
+          dryGain.gain.value = 0.65;
+          dryGain.connect(masterGain);
+
+          wetGain = ac.createGain();
+          wetGain.gain.value = 0.55;
+          wetGain.connect(masterGain);
+
+          // Мягкий студийный ревербератор (2.6 сек)
+          reverbNode = ac.createConvolver();
+          const len = Math.floor(ac.sampleRate * 2.6);
+          const buf = ac.createBuffer(2, len, ac.sampleRate);
+          for (let ch = 0; ch < 2; ch++) {
+            const data = buf.getChannelData(ch);
+            for (let i = 0; i < len; i++) {
+              const decay = Math.pow(1 - i / len, 2.8);
+              data[i] = (Math.random() * 2 - 1) * decay * 0.45;
+            }
+          }
+          reverbNode.buffer = buf;
+          reverbNode.connect(wetGain);
+        }
+        if (ac.state === 'suspended') {
+          ac.resume();
+        }
+      }
+
+      function fadeMaster(target, sec = 1.2) {
+        if (!ac || !masterGain) return;
+        const now = ac.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value), now);
+        masterGain.gain.exponentialRampToValueAtTime(Math.max(0.0001, target), now + sec);
+      }
+
+      function playBellNote(freq, vol = 0.08, dur = 2.7) {
+        if (!ac || isMuted) return;
+        const now = ac.currentTime;
+
+        const gain = ac.createGain();
+        gain.gain.setValueAtTime(0.0001, now);
+        gain.gain.linearRampToValueAtTime(vol, now + 0.008);
+        gain.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+        const osc1 = ac.createOscillator();
+        osc1.type = 'sine';
+        osc1.frequency.setValueAtTime(freq, now);
+
+        const osc2 = ac.createOscillator();
+        osc2.type = 'sine';
+        osc2.frequency.setValueAtTime(freq * 3.0, now);
+        const g2 = ac.createGain();
+        g2.gain.setValueAtTime(0.14, now);
+        g2.gain.exponentialRampToValueAtTime(0.001, now + 0.55);
+
+        osc1.connect(gain);
+        osc2.connect(g2);
+        g2.connect(gain);
+        gain.connect(dryGain);
+        gain.connect(reverbNode);
+
+        osc1.start(now);
+        osc2.start(now);
+        osc1.stop(now + dur + 0.1);
+        osc2.stop(now + dur + 0.1);
+      }
+
+      function stopLoop() {
+        if (loopTimer) {
+          clearInterval(loopTimer);
+          loopTimer = null;
+        }
+      }
+
+      function startLoop() {
+        stopLoop();
+        if (!ac || isMuted) return;
+        stepIdx = 0;
+        const playNext = () => {
+          if (isMuted) return;
+          const note = MELODY[stepIdx % MELODY.length];
+          playBellNote(note, stepIdx % 6 === 0 ? 0.085 : 0.06, 2.8);
+          stepIdx++;
+        };
+        playNext();
+        loopTimer = setInterval(playNext, 480);
+      }
+
+      return {
+        start() {
+          init();
+          if (!isMuted) {
+            fadeMaster(0.85, 1.4);
+            // Мягкий приветственный перезвон при нажатии «Распаковать»
+            playBellNote(587.33, 0.065, 2.6);
+            setTimeout(() => playBellNote(739.99, 0.06, 2.8), 110);
+            setTimeout(() => playBellNote(880.00, 0.055, 3.2), 230);
+            startLoop();
+          }
+        },
+        toggleMute() {
+          init();
+          isMuted = !isMuted;
+          if (isMuted) {
+            fadeMaster(0.0001, 0.35);
+            stopLoop();
+          } else {
+            fadeMaster(0.85, 0.6);
+            startLoop();
+          }
+          return isMuted;
+        },
+        playTap(isEasterEgg) {
+          if (isMuted) return;
+          init();
+          const note = TAP_SCALE[Math.floor(Math.random() * TAP_SCALE.length)];
+          if (isEasterEgg) {
+            playBellNote(note, 0.08, 2.4);
+            setTimeout(() => playBellNote(note * 1.25, 0.07, 2.6), 95);
+          } else {
+            playBellNote(note, 0.05, 1.8);
+          }
+        }
+      };
+    })();
+
+    // 64 уникальных тёплых слова и словосочетания — выстроены от коротких (центр)
+    // к длинным (широкие внешние лепестки), без повторов
+    const WISH_WORDS = [
+      // Слой 0 (4 центральных лепестка)
+      'света', 'уюта', 'тепла', 'весны',
+      // Слой 1 (6 внутренних + 6 внешних дуг)
+      'неба', 'чуда', 'мечты', 'удачи', 'смеха', 'ритма',
+      'солнца', 'звёзд', 'веры', 'стиля', 'шарма', 'воздуха',
+      // Слой 2 (7 внутренних + 7 внешних дуг)
+      'радости', 'улыбок', 'счастья', 'красоты', 'доброты', 'свободы', 'сияния',
+      'ясности', 'музыки', 'цветов', 'полёта', 'грации', 'везения', 'тишины',
+      // Слой 3 (8 внутренних + 8 внешних дуг)
+      'лёгкости', 'нежности', 'гармонии', 'свежести', 'смелости', 'открытий', 'надежды', 'простора',
+      'рассветов', 'закатов', 'мгновений', 'ароматов', 'энергии', 'мягкости', 'чуткости', 'бережности',
+      // Слой 4 (9 внутренних + 9 самых широких внешних дуг)
+      'вдохновения', 'спокойствия', 'искренности', 'равновесия', 'путешествий', 'волшебства', 'душевности', 'уверенности', 'удивлений',
+      'безмятежных дней', 'уютных вечеров', 'ярких впечатлений', 'приятных встреч', 'новых горизонтов', 'долгих прогулок', 'красивых дорог', 'добрых историй', 'особенных минут'
+    ];
+
+    function hexToRgb(hex) {
+      const h = hex.replace('#', '');
+      return {
+        r: parseInt(h.slice(0, 2), 16),
+        g: parseInt(h.slice(2, 4), 16),
+        b: parseInt(h.slice(4, 6), 16)
+      };
+    }
+
+    function lerpColor(hexA, hexB, t) {
+      const k = Math.max(0, Math.min(1, t));
+      const a = hexToRgb(hexA);
+      const b = hexToRgb(hexB);
+      const r = Math.round(a.r + (b.r - a.r) * k);
+      const g = Math.round(a.g + (b.g - a.g) * k);
+      const bl = Math.round(a.b + (b.b - a.b) * k);
+      return `rgb(${r}, ${g}, ${bl})`;
+    }
+
+    function pathLength(pts) {
+      let len = 0;
+      for (let i = 1; i < pts.length; i++) {
+        len += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+      }
+      return len;
+    }
+
+    const PALETTE = {
+      bg: '#0a0609',
+      bgGlowInner: 'rgba(185, 72, 118, 0.22)',
+      bgGlowMid: 'rgba(115, 36, 70, 0.10)',
+      core: ['rgba(255, 236, 218, 0.85)', 'rgba(255, 185, 204, 0.35)'],
+      layers: ['#ffe2d6', '#ffbfd1', '#f690b3', '#f9acc7', '#fbc9db'],
+      glow: 'rgba(248, 138, 178, 0.55)',
+      highlight: '#ffffff',
+      stemTop: 'rgba(154, 198, 168, 0.90)',
+      stemBot: 'rgba(84, 122, 98, 0.36)',
+      leaf: '#b4dec2',
+      leafOutline: 'rgba(152, 198, 168, 0.52)',
+      particle: '255, 210, 226',
+      titleColor: '#ffe8ef'
+    };
+
+    let W = 0;
+    let H = 0;
+    let DPR = Math.min(window.devicePixelRatio || 1, 2);
+    let flowerCX = 0;
+    let flowerCY = 0;
+    let flowerScale = 1;
+
+    let startTime = 0;
+    let isStarted = false;
+    let stemPts = [];
+    let leaves = [];
+    let petals = [];
+    let ambientParticles = [];
+    let tapEffects = [];
+    let easterEggs = [];
+    let messageShown = false;
+    let stemDelay = 12;
+    let messageDelay = 14;
+
+    const EASTER_MESSAGES = [
+      'нашла :)',
+      'улыбнись',
+      'пусть сбудется',
+      'ты молодец',
+      'чудесного года!'
+    ];
+
+    let speedMult = 0.58;
+    let stepRatio = 0.88;
+
+    function resize() {
+      W = window.innerWidth;
+      H = window.innerHeight;
+      DPR = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(W * DPR);
+      canvas.height = Math.floor(H * DPR);
+      ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+
+      // Размещаем пион чуть выше центра, чтобы под ним свободно и красиво поместились стебель, листья и текст
+      flowerCX = W * 0.5;
+      flowerCY = H * 0.34;
+      flowerScale = Math.min(W * 0.34, H * 0.22);
+
+      buildScene();
+      initAmbient();
+      initEasterEggs();
+    }
+
+    function makePetalArc(cx, cy, baseAngle, radius, spread, ruffleAmp, ruffleFreq, innerFactor) {
+      const pts = [];
+      const steps = 42;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const u = (t - 0.5) * 2;
+        const angle = baseAngle + u * spread * 0.5;
+        const cup = Math.cos(u * Math.PI * 0.5);
+        const ruffle = 1 + ruffleAmp * Math.sin(t * Math.PI * ruffleFreq) * Math.pow(cup, 0.7);
+        const r = radius * (innerFactor + (1 - innerFactor) * Math.pow(cup, 0.55)) * ruffle;
+        pts.push({
+          x: cx + Math.cos(angle) * r,
+          y: cy + Math.sin(angle) * r
+        });
+      }
+      return pts;
+    }
+
+    function makeCurvedStem(x0, y0, x1, y1, bend) {
+      const pts = [];
+      const steps = 32;
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps;
+        const mx = (x0 + x1) * 0.5 + bend;
+        const my = (y0 + y1) * 0.5;
+        const inv = 1 - t;
+        pts.push({
+          x: inv * inv * x0 + 2 * inv * t * mx + t * t * x1,
+          y: inv * inv * y0 + 2 * inv * t * my + t * t * y1
+        });
+      }
+      return pts;
+    }
+
+    // Лист отходит в сторону и чуть вниз/горизонтально — гарантированно не задевает лепестки пиона
+    function makeLeaf(anchor, dir, len, word, delay, options = {}) {
+      const ptsTop = [];
+      const ptsBot = [];
+      const ptsMid = [];
+      const steps = 26;
+      const widthRatio = options.widthRatio || 0.22;
+      for (let i = 0; i <= steps; i++) {
+        const u = i / steps;
+        const dist = u * len;
+        const width = Math.sin(u * Math.PI) * (len * widthRatio);
+        const dx = dir * dist;
+        const dy = Math.sin(u * Math.PI * 0.65) * (len * 0.08) + u * (len * 0.14);
+        ptsMid.push({ x: anchor.x + dx, y: anchor.y + dy });
+        ptsTop.push({ x: anchor.x + dx, y: anchor.y + dy - width });
+        ptsBot.push({ x: anchor.x + dx, y: anchor.y + dy + width * 0.88 });
+      }
+      return {
+        ptsTop,
+        ptsBot,
+        ptsMid,
+        word,
+        delay,
+        dur: 1.0,
+        fontScale: options.fontScale || 11.0,
+        tracking: options.tracking || 1.15,
+        fillSpan: Boolean(options.fillSpan)
+      };
+    }
+
+    // Порядок «накрест» — каждый следующий лепесток появляется на противоположной стороне цветка,
+    // чтобы соседние белые слова никогда не появлялись рядом и не сливались
+    function crissCrossOrder(count) {
+      if (count === 4) return [0, 2, 1, 3];
+      if (count === 6) return [0, 3, 1, 4, 2, 5];
+      const step = count === 9 ? 4 : 3; // взаимно просто с 7, 8, 9
+      const order = [];
+      for (let k = 0; k < count; k++) {
+        order.push((k * step) % count);
+      }
+      return order;
+    }
+
+    function buildScene() {
+      leaves = [];
+      petals = [];
+
+      // Стебель идёт от основания цветка вниз (проявляется в конце, после распускания пиона)
+      const stemTopY = flowerCY + flowerScale * 1.07;
+      const stemBotY = Math.min(H - 135, stemTopY + flowerScale * 1.12);
+      stemPts = makeCurvedStem(flowerCX, stemTopY, flowerCX, stemBotY, flowerScale * 0.06);
+
+      // 5 пышных слоёв лепестков пудрового пиона — аккуратно разведены, чтобы соседние слова не налезали друг на друга
+      const specs = [
+        { count: 4, r: 0.21, spread: 1.48, ruffle: 0.05, freq: 3, font: 11.8, alpha: 0.96 },
+        { count: 6, r: 0.40, spread: 1.18, ruffle: 0.06, freq: 3, font: 12.8, alpha: 0.92 },
+        { count: 7, r: 0.60, spread: 1.02, ruffle: 0.07, freq: 4, font: 13.8, alpha: 0.88 },
+        { count: 8, r: 0.81, spread: 0.90, ruffle: 0.07, freq: 4, font: 14.6, alpha: 0.82 },
+        { count: 9, r: 1.02, spread: 0.80, ruffle: 0.07, freq: 5, font: 15.2, alpha: 0.76 }
+      ];
+
+      let wIdx = 0;
+      let petalIdx = 0;
+      let cursorTime = 0.85;
+      // Единая постоянная скорость прорисовки (пикселей в секунду) после плавного старта
+      const drawSpeedPxPerSec = Math.max(95, flowerScale * 1.05) * speedMult;
+
+      specs.forEach((layer, layerIdx) => {
+        const angleOffset = layerIdx * 0.48;
+        const color = PALETTE.layers[layerIdx];
+        const hasInner = layerIdx >= 1;
+        const layerPool = WISH_WORDS.slice(wIdx, wIdx + layer.count * (hasInner ? 2 : 1));
+        wIdx += layerPool.length;
+        const innerPool = hasInner ? layerPool.slice(0, layer.count) : [];
+        const outerPool = hasInner ? layerPool.slice(layer.count) : layerPool;
+        const order = crissCrossOrder(layer.count);
+
+        for (let stepIdx = 0; stepIdx < layer.count; stepIdx++) {
+          const i = order[stepIdx];
+          const baseAngle = angleOffset + (i / layer.count) * Math.PI * 2;
+          const jitterR = 1 + Math.sin(i * 2.7 + layerIdx * 1.9) * 0.035;
+          const rad = flowerScale * layer.r * jitterR;
+
+          const outerArc = makePetalArc(
+            flowerCX, flowerCY, baseAngle, rad,
+            layer.spread, layer.ruffle, layer.freq, 0.64
+          );
+          const innerArc = hasInner
+            ? makePetalArc(
+                flowerCX, flowerCY, baseAngle, rad * 0.86,
+                layer.spread * 0.82, layer.ruffle * 0.5, layer.freq, 0.68
+              )
+            : null;
+
+          const outerWord = outerPool[stepIdx];
+          const innerWord = hasInner ? innerPool[stepIdx] : '';
+          const fontSize = Math.max(10.8, layer.font * (flowerScale / 128));
+
+          const arcLen = pathLength(outerArc);
+          // Плавное равномерное наращивание темпа на первых 8 словах (от медленного старта к постоянной скорости)
+          const rampT = Math.min(1, petalIdx / 8);
+          const slowMult = 1 + 1.45 * (1 - rampT);
+          const dur = Math.max(0.55, (arcLen / drawSpeedPxPerSec) * slowMult);
+
+          petals.push({
+            outerArc,
+            innerArc,
+            textOuter: outerWord,
+            textInner: innerWord,
+            displayWord: outerWord,
+            fontSize,
+            color,
+            alpha: layer.alpha,
+            delay: cursorTime,
+            dur,
+            layerIdx,
+            isOpening: petalIdx < 4
+          });
+
+          // Равномерный шаг, привязанный к длительности текущего лепестка
+          cursorTime += dur * stepRatio;
+          petalIdx++;
+        }
+      });
+
+      // Стебель и листья проявляются в финале, сразу после распускания цветка
+      stemDelay = cursorTime + 0.15;
+      // Лист «София!» выше, «С днём рождения» ниже
+      const rightAnchor = stemPts[Math.floor(stemPts.length * 0.34)];
+      const leftAnchor = stemPts[Math.floor(stemPts.length * 0.64)];
+      leaves.push(makeLeaf(rightAnchor, 1, flowerScale * 0.60, 'София!', stemDelay + 0.45, { fontScale: 16.5, tracking: 1.25 }));
+      leaves.push(makeLeaf(leftAnchor, -1, flowerScale * 0.68, 'С днём рождения', stemDelay + 0.85));
+
+      messageDelay = stemDelay + 1.55;
+    }
+
+    function orientLeftToRight(pts) {
+      if (!pts || pts.length < 2) return pts;
+      const i0 = Math.floor(pts.length * 0.25);
+      const i1 = Math.floor(pts.length * 0.75);
+      const midDx = pts[i1].x - pts[i0].x;
+      return midDx < 0 ? [...pts].reverse() : pts;
+    }
+
+    function drawTextAlongPath(text, rawPts, progress, fontSize, color, alpha, glowColor, freshness, opts = {}) {
+      if (progress <= 0 || !text || !rawPts || rawPts.length < 2) return;
+
+      // Всегда ориентируем дугу слева направо, чтобы ни одно слово не читалось задом наперёд
+      const pts = orientLeftToRight(rawPts);
+
+      const segLens = [0];
+      let totalLen = 0;
+      for (let i = 1; i < pts.length; i++) {
+        totalLen += Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y);
+        segLens.push(totalLen);
+      }
+      if (totalLen < 1) return;
+
+      const fontStyle = opts.fontStyle || 'italic 400';
+      const tracking = opts.tracking || 1.15;
+
+      ctx.save();
+      ctx.font = `${fontStyle} ${fontSize}px 'Cormorant Garamond', Georgia, serif`;
+      ctx.fillStyle = freshness > 0.005 ? lerpColor(color, PALETTE.highlight, freshness) : color;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+
+      if (glowColor) {
+        ctx.shadowColor = glowColor;
+        ctx.shadowBlur = 9 + freshness * 10;
+      }
+
+      // Вычисляем ширину одного слова (без повторов!) и центрируем его вдоль дуги лепестка
+      const charWidths = [];
+      let wordWidth = 0;
+      for (let i = 0; i < text.length; i++) {
+        const w = ctx.measureText(text[i]).width * tracking;
+        charWidths.push(w);
+        wordWidth += w;
+      }
+
+      // Если включён режим «во весь лист», равномерно растягиваем буквы по всей длине листа
+      let extraGap = 0;
+      let startDist = Math.max(fontSize * 0.4, (totalLen - wordWidth) * 0.5);
+      if (opts.fillSpan && text.length > 1) {
+        const pad = totalLen * 0.14;
+        const usable = Math.max(wordWidth, totalLen - pad * 2);
+        extraGap = Math.max(0, (usable - wordWidth) / (text.length - 1));
+        startDist = pad;
+      }
+
+      const visibleLen = totalLen * Math.min(1, progress);
+
+      let dist = startDist;
+      for (let i = 0; i < text.length; i++) {
+        const ch = text[i];
+        const chW = charWidths[i];
+        const targetDist = dist + chW * 0.5;
+        if (targetDist >= visibleLen) break;
+        if (targetDist > totalLen - fontSize * 0.2) break;
+
+        let seg = 0;
+        while (seg < segLens.length - 2 && segLens[seg + 1] < targetDist) seg++;
+        const segStart = segLens[seg];
+        const segEnd = segLens[seg + 1];
+        const frac = segEnd > segStart ? (targetDist - segStart) / (segEnd - segStart) : 0;
+
+        const p0 = pts[seg];
+        const p1 = pts[seg + 1];
+        const x = p0.x + (p1.x - p0.x) * frac;
+        const y = p0.y + (p1.y - p0.y) * frac;
+        const angle = Math.atan2(p1.y - p0.y, p1.x - p0.x);
+
+        // Мягкое появление каждой буквы по мере прохождения линии прорисовки
+        const leadFade = Math.min(1, (visibleLen - targetDist) / (fontSize * 1.2));
+        ctx.globalAlpha = alpha * leadFade;
+
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.rotate(angle);
+        ctx.fillText(ch, 0, 0);
+        ctx.restore();
+
+        dist += chW + extraGap;
+      }
+      ctx.restore();
+    }
+
+    function drawSoftOutline(rawPts, progress, strokeColor, alpha, keepDirection) {
+      if (progress <= 0 || !rawPts || rawPts.length < 2) return;
+      const pts = keepDirection ? rawPts : orientLeftToRight(rawPts);
+      const maxIdx = Math.max(1, Math.floor((pts.length - 1) * Math.min(1, progress)));
+      ctx.save();
+      ctx.beginPath();
+      ctx.moveTo(pts[0].x, pts[0].y);
+      for (let i = 1; i <= maxIdx; i++) ctx.lineTo(pts[i].x, pts[i].y);
+      ctx.strokeStyle = strokeColor;
+      ctx.globalAlpha = alpha;
+      ctx.lineWidth = 0.85;
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function initAmbient() {
+      ambientParticles = [];
+      for (let i = 0; i < 32; i++) {
+        ambientParticles.push({
+          x: Math.random() * W,
+          y: Math.random() * H,
+          r: 0.8 + Math.random() * 1.8,
+          vy: -0.12 - Math.random() * 0.24,
+          vx: (Math.random() - 0.5) * 0.14,
+          phase: Math.random() * Math.PI * 2,
+          alpha: 0.12 + Math.random() * 0.30
+        });
+      }
+    }
+
+    function initEasterEggs() {
+      // 5 маленьких неприметных пасхалок «тык» по краям экрана (не пересекаются с цветком и текстом)
+      const spots = [
+        { rx: 0.14, ry: 0.16, rot: -0.14 },
+        { rx: 0.86, ry: 0.21, rot:  0.12 },
+        { rx: 0.11, ry: 0.54, rot:  0.09 },
+        { rx: 0.88, ry: 0.50, rot: -0.11 },
+        { rx: 0.80, ry: 0.73, rot:  0.08 }
+      ];
+      easterEggs = spots.map((s, idx) => ({
+        x: W * s.rx,
+        y: H * s.ry,
+        phase: idx * 1.35,
+        found: false,
+        secret: EASTER_MESSAGES[idx % EASTER_MESSAGES.length],
+        isFirst: idx === 0
+      }));
+    }
+
+    function spawnTapWish(x, y, customWord, burstCount = 12) {
+      const word = customWord || WISH_WORDS[Math.floor(Math.random() * WISH_WORDS.length)];
+      const particles = [];
+      for (let i = 0; i < burstCount; i++) {
+        const ang = (i / burstCount) * Math.PI * 2 + Math.random() * 0.3;
+        const spd = 0.6 + Math.random() * (burstCount > 12 ? 2.0 : 1.4);
+        particles.push({
+          x, y,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 0.35,
+          r: 1 + Math.random() * 1.9,
+          alpha: 0.9
+        });
+      }
+      tapEffects.push({ x, y, word, born: performance.now(), particles });
+      hintEl.classList.remove('visible');
+    }
+
+    function handleCanvasTap(x, y) {
+      // Проверяем, попала ли она в одну из маленьких пасхалок «тык»
+      if (messageShown) {
+        for (let i = 0; i < easterEggs.length; i++) {
+          const egg = easterEggs[i];
+          if (egg.found) continue;
+          if (Math.hypot(x - egg.x, y - egg.y) < 34) {
+            egg.found = true;
+            spawnTapWish(egg.x, egg.y, egg.secret, 20);
+            AudioEngine.playTap(true);
+            return;
+          }
+        }
+      }
+      spawnTapWish(x, y);
+      AudioEngine.playTap(false);
+    }
+
+    function easeOutCubic(t) {
+      return 1 - Math.pow(1 - Math.max(0, Math.min(1, t)), 3);
+    }
+
+    function render(now) {
+      const idleElapsed = now / 1000;
+      const elapsed = isStarted ? (now - startTime) / 1000 : 0;
+
+      ctx.fillStyle = PALETTE.bg;
+      ctx.fillRect(0, 0, W, H);
+
+      const glowProg = isStarted ? easeOutCubic(elapsed / 3.5) : 0.45 + 0.1 * Math.sin(idleElapsed * 1.1);
+      const glowCY = isStarted ? flowerCY : H * 0.48;
+      const bgGrad = ctx.createRadialGradient(
+        flowerCX, glowCY, flowerScale * 0.05,
+        flowerCX, glowCY, flowerScale * 1.65
+      );
+      bgGrad.addColorStop(0, PALETTE.bgGlowInner);
+      bgGrad.addColorStop(0.45, PALETTE.bgGlowMid);
+      bgGrad.addColorStop(1, 'rgba(0,0,0,0)');
+      ctx.save();
+      ctx.globalAlpha = glowProg;
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, W, H);
+      ctx.restore();
+
+      // Фоновые мерцающие частицы (живут уже на приветственном экране)
+      ambientParticles.forEach(p => {
+        p.x += p.vx + Math.sin(idleElapsed * 0.6 + p.phase) * 0.08;
+        p.y += p.vy;
+        if (p.y < -10) {
+          p.y = H + 10;
+          p.x = Math.random() * W;
+        }
+        const twinkle = 0.6 + 0.4 * Math.sin(idleElapsed * 1.4 + p.phase);
+        ctx.beginPath();
+        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+        ctx.fillStyle = `rgba(${PALETTE.particle}, ${p.alpha * twinkle})`;
+        ctx.fill();
+      });
+
+      if (!isStarted) {
+        requestAnimationFrame(render);
+        return;
+      }
+
+      // Стебель проявляется в финале, плавно вытягиваясь вниз от основания распустившегося цветка
+      const stemProg = easeOutCubic((elapsed - stemDelay) / 1.15);
+      if (stemProg > 0 && stemPts.length > 1) {
+        const maxIdx = Math.max(1, Math.floor((stemPts.length - 1) * stemProg));
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(stemPts[0].x, stemPts[0].y);
+        for (let i = 1; i <= maxIdx; i++) ctx.lineTo(stemPts[i].x, stemPts[i].y);
+        const grad = ctx.createLinearGradient(0, stemPts[0].y, 0, stemPts[stemPts.length - 1].y);
+        grad.addColorStop(0, PALETTE.stemTop);
+        grad.addColorStop(1, PALETTE.stemBot);
+        ctx.strokeStyle = grad;
+        ctx.lineWidth = 2.0;
+        ctx.lineCap = 'round';
+        ctx.shadowColor = 'rgba(146, 202, 166, 0.45)';
+        ctx.shadowBlur = 9;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // Два изящных контурных листа (растут от стебля наружу, а слова читаются слева направо)
+      leaves.forEach(leaf => {
+        const p = easeOutCubic((elapsed - leaf.delay) / leaf.dur);
+        if (p <= 0) return;
+        drawSoftOutline(leaf.ptsTop, p, PALETTE.leafOutline, 0.68, true);
+        drawSoftOutline(leaf.ptsBot, p, PALETTE.leafOutline, 0.52, true);
+        drawTextAlongPath(
+          leaf.word, leaf.ptsTop, p,
+          Math.max(9.6, leaf.fontScale * (flowerScale / 128)),
+          PALETTE.leaf, 0.84, 'rgba(146, 202, 166, 0.45)', 0,
+          { tracking: leaf.tracking, fillSpan: leaf.fillSpan }
+        );
+      });
+
+      // Лёгкое дыхание пиона
+      const breathe = 1 + Math.sin(elapsed * 0.85) * 0.007;
+      ctx.save();
+      ctx.translate(flowerCX, flowerCY);
+      ctx.scale(breathe, breathe);
+      ctx.translate(-flowerCX, -flowerCY);
+
+      // Лепестки пудрового пиона — линейная постоянная скорость и плавное угасание цвета
+      let newestWord = '';
+      for (let i = 0; i < petals.length; i++) {
+        const pt = petals[i];
+        const dt = elapsed - pt.delay;
+        if (dt <= 0) continue;
+
+        // Линейный прогресс (без рывков) + мягкое «пробуждение» на самых первых словах
+        const p = Math.min(1, dt / pt.dur);
+        const softEntry = pt.isOpening ? Math.min(1, dt / 0.65) : 1;
+
+        // Плавное выцветание от сияющего белого к пудрово-розовому (~1.6 сек),
+        // чтобы в каждый момент ярко светилось только одно текущее слово и не сливалось с соседним
+        const fadeAfter = Math.max(0, dt - pt.dur);
+        const fadeT = Math.min(1, fadeAfter / 1.6);
+        const freshness = 1 - (fadeT * fadeT * (3 - 2 * fadeT)); // smoothstep 1 -> 0
+
+        if (dt < pt.dur + 0.35) newestWord = pt.displayWord;
+
+        drawSoftOutline(pt.outerArc, p, pt.color, pt.alpha * (0.20 + freshness * 0.16) * softEntry);
+
+        // Внутренняя дуга прорисовывается сразу в мягком розовом (без яркой белой вспышки),
+        // чтобы не мешать читать главное слово лепестка
+        if (pt.innerArc && pt.textInner) {
+          drawTextAlongPath(
+            pt.textInner, pt.innerArc, p,
+            pt.fontSize * 0.78, pt.color, pt.alpha * 0.48 * softEntry, null, 0
+          );
+        }
+
+        drawTextAlongPath(
+          pt.textOuter, pt.outerArc, p,
+          pt.fontSize, pt.color, Math.min(1, pt.alpha + freshness * 0.20) * softEntry,
+          PALETTE.glow, freshness
+        );
+      }
+
+      // Мягкая тёплая сердцевина пиона (плавно разгорается сразу после нажатия «Распаковать»)
+      const cp = easeOutCubic((elapsed - 0.15) / 1.8);
+      if (cp > 0) {
+        const g = ctx.createRadialGradient(flowerCX, flowerCY, 1, flowerCX, flowerCY, flowerScale * 0.17 * cp);
+        g.addColorStop(0, PALETTE.core[0]);
+        g.addColorStop(0.5, PALETTE.core[1]);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.beginPath();
+        ctx.arc(flowerCX, flowerCY, flowerScale * 0.17 * cp, 0, Math.PI * 2);
+        ctx.fill();
+      }
+      ctx.restore();
+
+      // Аккуратная строка текущего слова во время распускания
+      if (newestWord && !messageShown) {
+        activeWordEl.textContent = newestWord;
+        activeWordEl.style.opacity = '0.72';
+      } else {
+        activeWordEl.style.opacity = '0';
+      }
+
+      // Светящиеся звёздочки ✦ с мягким пульсирующим колечком (и подписью «нажми» у первой)
+      if (messageShown) {
+        const eggFadeIn = Math.min(1, Math.max(0, (elapsed - messageDelay) / 1.8));
+        easterEggs.forEach(egg => {
+          if (egg.found) return;
+          const wave = 0.5 + 0.5 * Math.sin(idleElapsed * 1.7 + egg.phase);
+          const ringCycle = (idleElapsed * 0.45 + egg.phase) % 1;
+
+          ctx.save();
+          ctx.translate(egg.x, egg.y);
+
+          ctx.beginPath();
+          ctx.arc(0, 0, 5 + ringCycle * 14, 0, Math.PI * 2);
+          ctx.strokeStyle = `rgba(255, 200, 222, ${(1 - ringCycle) * 0.28 * eggFadeIn})`;
+          ctx.lineWidth = 0.9;
+          ctx.stroke();
+
+          ctx.font = `400 13px Georgia, serif`;
+          ctx.fillStyle = `rgba(255, 224, 236, ${(0.36 + 0.36 * wave) * eggFadeIn})`;
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.shadowColor = 'rgba(246, 144, 179, 0.65)';
+          ctx.shadowBlur = 10;
+          ctx.fillText('✦', 0, 0);
+
+          if (egg.isFirst) {
+            ctx.shadowBlur = 0;
+            ctx.font = `italic 300 11.5px 'Cormorant Garamond', Georgia, serif`;
+            ctx.fillStyle = `rgba(255, 224, 236, ${(0.34 + 0.22 * wave) * eggFadeIn})`;
+            ctx.fillText('нажми', 0, 16);
+          }
+
+          ctx.restore();
+        });
+      }
+
+      // Эффекты при касании экрана
+      for (let i = tapEffects.length - 1; i >= 0; i--) {
+        const ef = tapEffects[i];
+        const age = (now - ef.born) / 1000;
+        if (age > 2.4) {
+          tapEffects.splice(i, 1);
+          continue;
+        }
+        const fade = 1 - age / 2.4;
+        ef.particles.forEach(pt => {
+          pt.x += pt.vx;
+          pt.y += pt.vy;
+          pt.vx *= 0.97;
+          pt.vy *= 0.97;
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(${PALETTE.particle}, ${pt.alpha * fade})`;
+          ctx.fill();
+        });
+        ctx.save();
+        ctx.font = `italic 400 18px 'Cormorant Garamond', Georgia, serif`;
+        ctx.fillStyle = PALETTE.titleColor;
+        ctx.globalAlpha = Math.min(1, age * 4) * fade;
+        ctx.textAlign = 'center';
+        ctx.shadowColor = PALETTE.glow;
+        ctx.shadowBlur = 12;
+        ctx.fillText(ef.word, ef.x, ef.y - age * 36);
+        ctx.restore();
+      }
+
+      // Появление поздравления после того, как проявились стебель и листья
+      if (!messageShown && elapsed > messageDelay) {
+        messageShown = true;
+        messageEl.classList.add('visible');
+        hintEl.classList.add('visible');
+        replayBtn.classList.add('visible');
+      }
+
+      requestAnimationFrame(render);
+    }
+
+    function startBloom() {
+      if (isStarted) return;
+      isStarted = true;
+      welcomeOverlay.classList.add('hidden');
+      soundBtn.classList.add('visible');
+      startTime = performance.now();
+      AudioEngine.start();
+    }
+
+    function restart() {
+      buildScene();
+      initEasterEggs();
+      isStarted = true;
+      welcomeOverlay.classList.add('hidden');
+      soundBtn.classList.add('visible');
+      startTime = performance.now();
+      messageShown = false;
+      tapEffects = [];
+      messageEl.classList.remove('visible');
+      hintEl.classList.remove('visible');
+      replayBtn.classList.remove('visible');
+      activeWordEl.style.opacity = '0';
+    }
+
+    soundBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      const muted = AudioEngine.toggleMute();
+      soundIconOn.style.display = muted ? 'none' : 'block';
+      soundIconOff.style.display = muted ? 'block' : 'none';
+    });
+
+    unboxBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      startBloom();
+    });
+
+    window.addEventListener('resize', () => {
+      resize();
+      if (isStarted) {
+        startTime = performance.now();
+        messageShown = false;
+        messageEl.classList.remove('visible');
+        hintEl.classList.remove('visible');
+        replayBtn.classList.remove('visible');
+      }
+    });
+
+    canvas.addEventListener('pointerdown', (e) => {
+      if (!isStarted) return;
+      handleCanvasTap(e.clientX, e.clientY);
+    });
+
+    replayBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      restart();
+    });
+
+    (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+      resize();
+      requestAnimationFrame(render);
+    });
+  </script>
+</body>
+</html>
