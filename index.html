@@ -4,9 +4,9 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>С днём рождения, София</title>
-  <meta name="description" content="Небольшой подарок ко дню рождения" />
+  <meta name="description" content="Открой в тихой домашней обстановке со звуком" />
   <meta property="og:title" content="С днём рождения, София" />
-  <meta property="og:description" content="Открой, когда будет минутка" />
+  <meta property="og:description" content="Открой в тихой домашней обстановке со звуком" />
   <meta property="og:type" content="website" />
   <meta name="theme-color" content="#0a0609" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
@@ -561,9 +561,9 @@
     const EASTER_MESSAGES = [
       'нашла :)',
       'улыбнись',
-      'пусть сбудется',
+      'пусть\nсбудется',
       'ты молодец',
-      'чудесного года!'
+      'чудесного\nгода!'
     ];
 
     let speedMult = 0.58;
@@ -1140,9 +1140,20 @@
         ctx.fillStyle = PALETTE.titleColor;
         ctx.globalAlpha = Math.min(1, age * 4) * fade;
         ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
         ctx.shadowColor = PALETTE.glow;
         ctx.shadowBlur = 12;
-        ctx.fillText(ef.word, ef.x, ef.y - age * 36);
+
+        const lines = String(ef.word).split('\n');
+        const maxW = Math.max(...lines.map(l => ctx.measureText(l).width));
+        // Не даём надписи уезжать за левый или правый край узкого экрана телефона
+        const clampedX = Math.max(maxW * 0.5 + 14, Math.min(W - maxW * 0.5 - 14, ef.x));
+        const baseY = ef.y - age * 36;
+        const lineH = 21;
+        lines.forEach((line, idx) => {
+          const offsetY = (idx - (lines.length - 1) * 0.5) * lineH;
+          ctx.fillText(line, clampedX, baseY + offsetY);
+        });
         ctx.restore();
       }
 
