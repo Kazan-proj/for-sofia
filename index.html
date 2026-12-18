@@ -329,6 +329,7 @@
       let loopTimer = null;
       let stepIdx = 0;
       let isMuted = false;
+      let silentAudioEl = null;
 
       // Гармоничная гамма в Dmaj9 для интерактивных нажатий на экран и звёздочки ✦
       const TAP_SCALE = [587.33, 659.25, 739.99, 880.00, 987.77, 1108.73, 1174.66];
@@ -341,10 +342,32 @@
         440.00, 659.25, 739.99, 880.00,  739.99, 659.25
       ];
 
+      // Переключает iOS-браузер (Safari / Telegram WebView) в режим playback,
+      // чтобы Web Audio играл даже при включённом беззвучном режиме на iPhone
+      function unlockIOSSilentMode() {
+        if ('audioSession' in navigator) {
+          try { navigator.audioSession.type = 'playback'; } catch (_) {}
+        }
+        try {
+          if (!silentAudioEl) {
+            silentAudioEl = document.createElement('audio');
+            silentAudioEl.setAttribute('playsinline', '');
+            silentAudioEl.setAttribute('webkit-playsinline', '');
+            silentAudioEl.loop = true;
+            silentAudioEl.volume = 0.01;
+            // Короткий валидный тихий WAV-буфер
+            silentAudioEl.src = 'data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA';
+          }
+          const p = silentAudioEl.play();
+          if (p && typeof p.catch === 'function') p.catch(() => {});
+        } catch (_) {}
+      }
+
       function init() {
+        unlockIOSSilentMode();
         if (!ac) {
           const Ctx = window.AudioContext || window.webkitAudioContext;
-          if (!Ctx) return;
+          if (!Ctx) return Promise.resolve();
           ac = new Ctx();
 
           masterGain = ac.createGain();
@@ -372,10 +395,20 @@
           }
           reverbNode.buffer = buf;
           reverbNode.connect(wetGain);
+
+          // Синхронный 1-сэмпловый импульс для гарантированной разблокировки WebKit AudioContext
+          try {
+            const unlockBuf = ac.createBuffer(1, 1, 22050);
+            const src = ac.createBufferSource();
+            src.buffer = unlockBuf;
+            src.connect(ac.destination);
+            src.start(0);
+          } catch (_) {}
         }
         if (ac.state === 'suspended') {
-          ac.resume();
+          return ac.resume().catch(() => {});
         }
+        return Promise.resolve();
       }
 
       function fadeMaster(target, sec = 1.2) {
@@ -431,6 +464,9 @@
         stepIdx = 0;
         const playNext = () => {
           if (isMuted) return;
+          if (ac && ac.state === 'suspended') {
+            ac.resume().catch(() => {});
+          }
           const note = MELODY[stepIdx % MELODY.length];
           playBellNote(note, stepIdx % 6 === 0 ? 0.085 : 0.06, 2.8);
           stepIdx++;
@@ -439,40 +475,52 @@
         loopTimer = setInterval(playNext, 480);
       }
 
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden && ac && !isMuted && ac.state === 'suspended') {
+          ac.resume().catch(() => {});
+        }
+      });
+
       return {
         start() {
-          init();
-          if (!isMuted) {
-            fadeMaster(0.85, 1.4);
-            // Мягкий приветственный перезвон при нажатии «Распаковать»
-            playBellNote(587.33, 0.065, 2.6);
-            setTimeout(() => playBellNote(739.99, 0.06, 2.8), 110);
-            setTimeout(() => playBellNote(880.00, 0.055, 3.2), 230);
-            startLoop();
-          }
+          init().then(() => {
+            if (!isMuted) {
+              fadeMaster(0.85, 1.4);
+              // Мягкий приветственный перезвон при нажатии «Распаковать»
+              playBellNote(587.33, 0.065, 2.6);
+              setTimeout(() => playBellNote(739.99, 0.06, 2.8), 110);
+              setTimeout(() => playBellNote(880.00, 0.055, 3.2), 230);
+              startLoop();
+            }
+          });
         },
         toggleMute() {
-          init();
           isMuted = !isMuted;
           if (isMuted) {
             fadeMaster(0.0001, 0.35);
             stopLoop();
+            if (silentAudioEl) {
+              try { silentAudioEl.pause(); } catch (_) {}
+            }
           } else {
-            fadeMaster(0.85, 0.6);
-            startLoop();
+            init().then(() => {
+              fadeMaster(0.85, 0.6);
+              startLoop();
+            });
           }
           return isMuted;
         },
         playTap(isEasterEgg) {
           if (isMuted) return;
-          init();
-          const note = TAP_SCALE[Math.floor(Math.random() * TAP_SCALE.length)];
-          if (isEasterEgg) {
-            playBellNote(note, 0.08, 2.4);
-            setTimeout(() => playBellNote(note * 1.25, 0.07, 2.6), 95);
-          } else {
-            playBellNote(note, 0.05, 1.8);
-          }
+          init().then(() => {
+            const note = TAP_SCALE[Math.floor(Math.random() * TAP_SCALE.length)];
+            if (isEasterEgg) {
+              playBellNote(note, 0.08, 2.4);
+              setTimeout(() => playBellNote(note * 1.25, 0.07, 2.6), 95);
+            } else {
+              playBellNote(note, 0.05, 1.8);
+            }
+          });
         }
       };
     })();
